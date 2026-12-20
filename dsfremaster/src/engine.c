@@ -1,6 +1,6 @@
 /* DSFRemaster - engine tweaks through the game's own "performance" functions (Driver.exe v1.04.1114 only).
  *
- * Everything here is verified against byte signatures first; on any mismatch the module stays off.
+ * Everything here is verified against hashes of the original function bytes first; on any mismatch the module stays off.
  * Engine singleton: [0xFE7228] (we only read it; the lazy getter 0x40A690 is never called).
  *  - Shader LOD:      byte [0x123EE98]            (SetEnableShaderLOD; 0 = always full-quality shaders)
  *  - LOD thresholds:  lodObj = [[singleton+0x334]+0x10], LodGet/LodSet thiscall (plain float load/store)
@@ -46,7 +46,7 @@ void engine_init(void) {
     if (!g_cfg.engine) { LOGI("Engine tweaks disabled in ini"); return; }
     for (unsigned i = 0; i < sizeof kEngineSigs / sizeof *kEngineSigs; i++) {
         const EngineSig *s = &kEngineSigs[i];
-        if (!mem_readable((void *)(uintptr_t)s->va, s->len) || memcmp((void *)(uintptr_t)s->va, s->bytes, s->len)) {
+        if (!mem_readable((void *)(uintptr_t)s->va, s->len) || fnv1a64((const void *)(uintptr_t)s->va, s->len) != s->fnv) {
             LOGE("Engine guard: %s @0x%X does not match v1.04.1114 - engine tweaks disabled", s->name, s->va);
             return;
         }

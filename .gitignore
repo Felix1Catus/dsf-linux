@@ -1,5 +1,3 @@
-# generated from the user's own Driver.exe by dsfremaster/tools/gen_sigs.py (game bytes: never commit)
-dsfremaster/src/engine_sigs.h
 dsfremaster/dist/DSFRemaster.asi
 linux/files/DSFRemaster.asi
 dist/

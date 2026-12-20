@@ -34,15 +34,6 @@ jobs:
           tar -xJf /tmp/llvm-mingw.tar.xz -C /opt
           echo "/opt/${LLVM_MINGW}/bin" >> "$GITHUB_PATH"
 
-      # Byte signatures of the game's engine functions, generated from an original Driver.exe with
-      # dsfremaster/tools/gen_sigs.py. They are game bytes, so they live in a secret, not in the repository.
-      - name: Engine signatures
-        env:
-          SIGS: ${{ secrets.DSF_ENGINE_SIGS_B64 }}
-        run: |
-          test -n "$SIGS" || { echo "::error::secret DSF_ENGINE_SIGS_B64 is not set"; exit 1; }
-          printf '%s' "$SIGS" | base64 -d > dsfremaster/src/engine_sigs.h
-
       - name: Build
         run: sh scripts/make-release.sh
 

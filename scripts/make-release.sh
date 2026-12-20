@@ -1,10 +1,10 @@
 #!/bin/sh
 # Build the release tarball: dist/dsf-linux-<version>.tar.gz (+ DSFRemaster.asi and SHA256SUMS).
-#   sh scripts/make-release.sh [path/to/original/Driver.exe]
+#   sh scripts/make-release.sh
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VER="$(cat "$ROOT/linux/files/VERSION")"
-sh "$ROOT/dsfremaster/build.sh" "$@"
+sh "$ROOT/dsfremaster/build.sh"
 OUT="$ROOT/dist"; STAGE="$OUT/dsf-linux-$VER"
 rm -rf "$STAGE"; mkdir -p "$STAGE/files"
 cp "$ROOT/linux/install.sh" "$ROOT/linux/uninstall.sh" "$ROOT/linux/dsf-linux" "$ROOT/linux/dxvk.conf" "$STAGE/"
