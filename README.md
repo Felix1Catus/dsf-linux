@@ -107,7 +107,7 @@ Before it changes any engine setting, the plugin checks the game version against
 engine functions it calls (`src/engine_sigs.h`, made with `tools/gen_sigs.py` from an original
 `Driver.exe`). Only those hashes are stored, never game code.
 
-Pushing a `v*` tag builds and publishes a release through GitHub Actions (`.github/workflows/release.yml`).
+Releases are built and published by GitHub Actions (`.github/workflows/release.yml`): push a `v*` tag, or press **Run workflow** in the Actions tab to publish `v<linux/files/VERSION>`.
 
 ## Layout
 
