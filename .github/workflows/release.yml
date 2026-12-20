@@ -1,0 +1,62 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build and publish, e.g. v1.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  LLVM_MINGW: llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64
+  LLVM_MINGW_SHA256: e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Lint shell scripts
+        run: shellcheck linux/install.sh linux/uninstall.sh linux/dsf-linux && shellcheck -s sh dsfremaster/build.sh scripts/make-release.sh
+
+      - name: Install llvm-mingw
+        run: |
+          curl -fsSL -o /tmp/llvm-mingw.tar.xz "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/${LLVM_MINGW}.tar.xz"
+          echo "${LLVM_MINGW_SHA256}  /tmp/llvm-mingw.tar.xz" | sha256sum -c
+          tar -xJf /tmp/llvm-mingw.tar.xz -C /opt
+          echo "/opt/${LLVM_MINGW}/bin" >> "$GITHUB_PATH"
+
+      # Byte signatures of the game's engine functions, generated from an original Driver.exe with
+      # dsfremaster/tools/gen_sigs.py. They are game bytes, so they live in a secret, not in the repository.
+      - name: Engine signatures
+        env:
+          SIGS: ${{ secrets.DSF_ENGINE_SIGS_B64 }}
+        run: |
+          test -n "$SIGS" || { echo "::error::secret DSF_ENGINE_SIGS_B64 is not set"; exit 1; }
+          printf '%s' "$SIGS" | base64 -d > dsfremaster/src/engine_sigs.h
+
+      - name: Build
+        run: sh scripts/make-release.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          VER="${TAG#v}"
+          NOTES=".github/release-notes/${TAG}.md"
+          [ -f "$NOTES" ] || NOTES=/dev/null
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/dsf-linux-${VER}.tar.gz" "dist/DSFRemaster-${VER}.asi" dist/SHA256SUMS --clobber
+          else
+            gh release create "$TAG" --title "DSF Linux ${VER}" --notes-file "$NOTES" \
+              "dist/dsf-linux-${VER}.tar.gz" "dist/DSFRemaster-${VER}.asi" dist/SHA256SUMS
+          fi

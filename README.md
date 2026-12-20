@@ -103,6 +103,10 @@ sh dsfremaster/build.sh /path/to/original/Driver.exe   # needs llvm-mingw (i686-
 sh scripts/make-release.sh /path/to/original/Driver.exe
 ```
 
+Releases are built by GitHub Actions when a `v*` tag is pushed (`.github/workflows/release.yml`). The
+workflow takes the engine signatures from the `DSF_ENGINE_SIGS_B64` repository secret
+(`base64 -w0 dsfremaster/src/engine_sigs.h`).
+
 The first build generates `src/engine_sigs.h` from your own unmodified `Driver.exe`. The plugin uses
 these byte signatures to check the game version before it changes engine settings. The header contains
 bytes from the game, so it is not stored in this repository.
