@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 env:
-  LLVM_MINGW: llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64
+  LLVM_MINGW_NAME: llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64
   LLVM_MINGW_SHA256: e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701
 
 jobs:
@@ -25,10 +25,10 @@ jobs:
 
       - name: Install llvm-mingw
         run: |
-          curl -fsSL -o /tmp/llvm-mingw.tar.xz "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/${LLVM_MINGW}.tar.xz"
+          curl -fsSL -o /tmp/llvm-mingw.tar.xz "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/${LLVM_MINGW_NAME}.tar.xz"
           echo "${LLVM_MINGW_SHA256}  /tmp/llvm-mingw.tar.xz" | sha256sum -c
           tar -xJf /tmp/llvm-mingw.tar.xz -C /opt
-          echo "/opt/${LLVM_MINGW}/bin" >> "$GITHUB_PATH"
+          echo "/opt/${LLVM_MINGW_NAME}/bin" >> "$GITHUB_PATH"
 
       - name: Build
         run: sh scripts/make-release.sh
