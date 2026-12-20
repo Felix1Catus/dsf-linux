@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# DSF Linux (Wine) launcher: starts Driver: San Francisco + DSFRemaster through Wine or Proton (umu).
+#
+#   dsf-linux [--dxvk | --wined3d] [--hud] [--log] [--winecfg] [--game-dir DIR] [-- game arguments]
+set -euo pipefail
+
+APP=dsf-linux-wine
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+
+GAME_DIR="" WINEPREFIX="" RUNNER=wine RENDERER=auto GAMEMODE=1 PROTONPATH=GE-Proton
+CFG="$CONFIG_HOME/$APP/config"
+# shellcheck source=/dev/null
+[ -f "$CFG" ] && . "$CFG"
+WINEPREFIX="${WINEPREFIX:-$DATA_HOME/$APP/prefix}"
+
+HUD=0 VERBOSE=0 TOOL=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dxvk) RENDERER=dxvk; shift ;;
+    --wined3d) RENDERER=wined3d; shift ;;
+    --hud) HUD=1; shift ;;
+    --log) VERBOSE=1; shift ;;
+    --winecfg) TOOL=winecfg; shift ;;
+    --game-dir) GAME_DIR="${2:?}"; shift 2 ;;
+    -h|--help) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+
+die() { printf 'dsf-linux: %s\n' "$*" >&2; command -v notify-send >/dev/null 2>&1 && notify-send "Driver: San Francisco" "$*" || true; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+[ -n "$GAME_DIR" ] || die "game folder not set; run install.sh --game-dir DIR first"
+[ -f "$GAME_DIR/Driver.exe" ] || die "Driver.exe not found in $GAME_DIR (is the drive mounted?)"
+
+# Vulkan 1.4 on a real GPU is what DXVK 3.x needs (Mesa 25.1+ on Intel/AMD, NVIDIA 550+).
+vulkan_ok() {
+  have vulkaninfo || return 0          # can't tell: let DXVK try; DSFRemaster logs the outcome
+  vulkaninfo --summary 2>/dev/null | awk '
+    /apiVersion/ { split($NF, v, "."); api = v[1] * 1000 + v[2] }
+    /deviceType/ { if ($NF != "PHYSICAL_DEVICE_TYPE_CPU" && api >= 1004) ok = 1 }
+    END { exit ok ? 0 : 1 }'
+}
+
+if [ "$RENDERER" = auto ]; then
+  if [ "$RUNNER" = umu ]; then RENDERER=dxvk
+  elif [ -f "$WINEPREFIX/.dsf-dxvk-version" ] && vulkan_ok; then RENDERER=dxvk
+  else RENDERER=wined3d; fi
+fi
+
+export WINEPREFIX
+export DXVK_CONFIG_FILE="$DATA_HOME/$APP/dxvk.conf"
+mkdir -p "$STATE_HOME/$APP"
+export DXVK_LOG_PATH="$STATE_HOME/$APP"
+[ "$HUD" = 1 ] && export DXVK_HUD="fps,frametimes,gpuload"
+[ "$VERBOSE" = 1 ] || export WINEDEBUG="${WINEDEBUG:--all}"
+
+# dinput8 = Ultimate ASI Loader from the game folder (loads scripts/DSFRemaster.asi)
+if [ "$RENDERER" = dxvk ]; then
+  export WINEDLLOVERRIDES="dinput8=n,b;d3d9=n,b${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+else
+  export WINEDLLOVERRIDES="dinput8=n,b;d3d9=b${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+  export PROTON_USE_WINED3D=1
+fi
+
+if [ "$RUNNER" = umu ]; then
+  have umu-run || die "umu-run is not installed"
+  export PROTONPATH GAMEID="${GAMEID:-umu-0}" STORE="${STORE:-none}"
+  RUN=(umu-run)
+else
+  have wine || die "Wine is not installed"
+  RUN=(wine)
+fi
+
+if [ -n "$TOOL" ]; then exec "${RUN[@]}" "$TOOL"; fi
+
+PRE=()
+if [ "$GAMEMODE" = 1 ] && have gamemoderun; then PRE=(gamemoderun); fi
+
+LOG="$STATE_HOME/$APP/last-run.log"
+{
+  echo "dsf-linux $(date -Is)"
+  echo "game: $GAME_DIR"
+  echo "prefix: $WINEPREFIX  runner: $RUNNER  renderer: $RENDERER"
+  echo "WINEDLLOVERRIDES=$WINEDLLOVERRIDES"
+  [ "$RUNNER" = wine ] && wine --version 2>/dev/null || true
+} > "$LOG"
+
+cd "$GAME_DIR"
+set +e
+"${PRE[@]}" "${RUN[@]}" Driver.exe "$@" >>"$LOG" 2>&1
+rc=$?
+set -e
+[ "$RUNNER" = wine ] && wineserver -w 2>/dev/null || true
+if [ $rc -ne 0 ]; then
+  echo "dsf-linux: the game exited with code $rc. See $LOG and $GAME_DIR/scripts/DSFRemaster.log" >&2
+fi
+exit $rc
