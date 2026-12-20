@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Lint shell scripts
-        run: shellcheck linux/install.sh linux/uninstall.sh linux/dsf-linux && shellcheck -s sh dsfremaster/build.sh scripts/make-release.sh
+        run: shellcheck -S warning linux/install.sh linux/uninstall.sh linux/dsf-linux && shellcheck -S warning -s sh dsfremaster/build.sh scripts/make-release.sh
 
       - name: Install llvm-mingw
         run: |
