@@ -98,8 +98,8 @@ dsf-native --list-cars           # the cars in the game's vehicle pack
 dsf-native --car "Cop Car 01"    # another car
 ```
 
-It needs an x86-64 Linux with glibc 2.39 or newer (Ubuntu 24.04, Fedora 40, current Arch) and an
-OpenGL 3.3 driver (tested on Intel UHD 620 through WSL 2). Under WSL 2 the launcher uses Mesa's D3D12 driver and WSLg's Wayland. Settings:
+It needs an x86-64 Linux with glibc 2.38 and GCC 13's libstdc++ or newer (Ubuntu 24.04, Fedora 39,
+current Arch) and an OpenGL 3.3 driver (tested on Intel UHD 620 through WSL 2). Under WSL 2 the launcher uses Mesa's D3D12 driver and WSLg's Wayland. Settings:
 `~/.config/dsf-linux-native/config`. Remove it with `./uninstall.sh --native`.
 
 ## Troubleshooting
@@ -128,6 +128,9 @@ engine functions it calls (`src/engine_sigs.h`, made with `tools/gen_sigs.py` fr
 `Driver.exe`). Only those hashes are stored, never game code.
 
 Releases are built and published by GitHub Actions (`.github/workflows/release.yml`): push a `v*` tag, or press **Run workflow** in the Actions tab to publish `v<linux/files/VERSION>`.
+The native engine is built outside this repository. A release that carries it gets
+`dsf-native-<version>-linux-x86_64.tar.gz` uploaded before the workflow runs, and the workflow packs it into the
+tarball as `native/`. A `.github/release-notes/v<version>.prerelease` file makes the release a pre-release.
 
 ## Layout
 

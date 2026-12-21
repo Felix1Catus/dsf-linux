@@ -30,6 +30,22 @@ jobs:
           tar -xJf /tmp/llvm-mingw.tar.xz -C /opt
           echo "/opt/${LLVM_MINGW_NAME}/bin" >> "$GITHUB_PATH"
 
+      - name: Fetch the native engine preview
+        # Built outside this repository: a release that carries it has
+        # dsf-native-<version>-linux-x86_64.tar.gz uploaded first; the tarball packs it as native/.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="$(cat linux/files/VERSION)"
+          ASSET="dsf-native-${VER}-linux-x86_64.tar.gz"
+          mkdir -p /tmp/native
+          if gh release download "v${VER}" --pattern "$ASSET" --dir /tmp/native; then
+            tar -xzf "/tmp/native/$ASSET" -C /tmp/native
+            echo "NATIVE_DIR=/tmp/native/dsf-native" >> "$GITHUB_ENV"
+          else
+            echo "v${VER} has no $ASSET: building without the native engine"
+          fi
+
       - name: Build
         run: sh scripts/make-release.sh
 
@@ -49,6 +65,8 @@ jobs:
             # shellcheck disable=SC2086
             gh release upload "$TAG" $ASSETS --clobber
           else
+            PRE=""
+            [ -f ".github/release-notes/${TAG}.prerelease" ] && PRE="--prerelease"
             # shellcheck disable=SC2086
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "DSF Linux ${VER}" --notes-file "$NOTES" $ASSETS
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "DSF Linux ${VER}" --notes-file "$NOTES" $PRE $ASSETS
           fi
