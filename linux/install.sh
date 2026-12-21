@@ -182,7 +182,7 @@ else
 fi
 
 # ---------------------------------------------------------------- DSFRemaster in the game folder
-say "Installing DSFRemaster $(cat "$HERE/files/VERSION") into the game folder"
+say "Installing the DSFRemaster plugin (DSF Linux $(cat "$HERE/files/VERSION")) into the game folder"
 mkdir -p "$GAME_DIR/scripts"
 ASI="$GAME_DIR/scripts/DSFRemaster.asi"
 if [ -f "$ASI" ] && ! cmp -s "$ASI" "$HERE/files/DSFRemaster.asi"; then
