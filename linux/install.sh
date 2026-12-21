@@ -9,6 +9,12 @@
 #                 Large Address Aware flag in Driver.exe (backup kept as Driver.exe.orig).
 #                 All of these also work when the same folder is used from Windows.
 #   your home   : Wine prefix, config, launcher (~/.local/bin/dsf-linux), menu entry.
+#
+#   ./install.sh --native --game-dir "/path/to/Driver San Francisco"
+#
+# installs the native engine instead (preview): our own Linux engine that reads the game's files
+# from the game folder at run time. It changes nothing in the game folder and needs no Wine.
+#   your home   : ~/.local/share/dsf-linux-native, config, launcher (~/.local/bin/dsf-native), menu entry.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,6 +37,8 @@ RUNNER=wine
 WITH_DXVK=1
 WITH_D3DCOMPILER=1
 DXVK_TARBALL=""
+NATIVE=0
+NATIVE_FROM=""
 
 usage() {
   cat <<EOF
@@ -43,6 +51,8 @@ Usage: $0 --game-dir DIR [options]
   --no-dxvk            don't install DXVK (render with WineD3D/OpenGL instead)
   --no-d3dcompiler     don't install Microsoft d3dcompiler_47 with winetricks
   --dxvk-tarball FILE  use an already downloaded dxvk-${DXVK_VERSION}.tar.gz (offline install)
+  --native             install the native engine (preview) instead: no Wine, nothing in the game folder
+  --native-from DIR    the native engine's folder (default: native/ next to this script)
   -h, --help           this help
 EOF
 }
@@ -55,6 +65,8 @@ while [ $# -gt 0 ]; do
     --no-dxvk) WITH_DXVK=0; shift ;;
     --no-d3dcompiler) WITH_D3DCOMPILER=0; shift ;;
     --dxvk-tarball) DXVK_TARBALL="${2:?}"; shift 2 ;;
+    --native) NATIVE=1; shift ;;
+    --native-from) NATIVE_FROM="${2:?}"; NATIVE=1; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -73,6 +85,83 @@ GAME_DIR="$(cd "$GAME_DIR" && pwd)" || die "game folder not found"
 for f in Driver.exe DFEngine.dll binkw32.dll; do
   [ -f "$GAME_DIR/$f" ] || die "$GAME_DIR does not look like Driver: San Francisco ($f missing)"
 done
+# ---------------------------------------------------------------- native engine (--native)
+# A file of the game folder by its path inside it, in any letter case.
+find_ci() {
+  local at="$1" part found
+  local -a parts
+  IFS=/ read -ra parts <<<"$2"
+  for part in "${parts[@]}"; do
+    found="$(find "$at" -mindepth 1 -maxdepth 1 -iname "$part" -print -quit 2>/dev/null)"
+    [ -n "$found" ] || return 1
+    at="$found"
+  done
+  printf '%s\n' "$at"
+}
+if [ "$NATIVE" = 1 ]; then
+  NAPP=dsf-linux-native
+  SRC="${NATIVE_FROM:-$HERE/native}"
+  [ -x "$SRC/bin/dsf-drive" ] && [ -f "$SRC/lib/libSDL3.so.0" ] && [ -x "$SRC/dsf-native" ] \
+    || die "no native engine in $SRC (the release tarball has it in native/)"
+  [ "$(uname -m)" = x86_64 ] || die "the native engine is built for x86-64 Linux"
+  for f in Install/dngvehicles.sp Install/san_francisco.dngc media/SfxMisc.fchunk; do
+    find_ci "$GAME_DIR" "$f" >/dev/null || die "$GAME_DIR has no $f (the native engine reads the PC game's files, version 1.04)"
+  done
+  say "Installing the native engine $(cat "$SRC/VERSION" 2>/dev/null || true) (preview: free roam in the city)"
+  DEST="$DATA_HOME/$NAPP"
+  mkdir -p "$DATA_HOME" "$BIN_DIR" "$CONFIG_HOME/$NAPP" "$DATA_HOME/applications"
+  # copy next to the old install first, then swap, so a failed copy leaves the old one working
+  NEW="$(mktemp -d "$DATA_HOME/.$NAPP.XXXXXX")"
+  cp -R "$SRC/." "$NEW/"
+  chmod 0755 "$NEW" "$NEW/dsf-native" "$NEW/bin/dsf-drive"
+  if [ -e "$DEST" ]; then mv "$DEST" "$NEW.old"; fi
+  mv "$NEW" "$DEST"
+  rm -rf "$NEW.old"
+  ln -sfn "$DEST/dsf-native" "$BIN_DIR/dsf-native"
+  if have ldd && grep -q "not found" <<<"$(ldd "$DEST/bin/dsf-drive" 2>&1)"; then
+    warn "the engine is missing libraries on this system:"
+    ldd "$DEST/bin/dsf-drive" 2>&1 | grep "not found" >&2 || true
+  fi
+  NCFG="$CONFIG_HOME/$NAPP/config"
+  if [ -f "$NCFG" ]; then
+    # keep the player's other settings, point at this game folder
+    grep -v '^GAME_DIR=' "$NCFG" > "$NCFG.new" || true
+    printf 'GAME_DIR=%q\n' "$GAME_DIR" >> "$NCFG.new"
+    mv "$NCFG.new" "$NCFG"
+  else
+    {
+      echo "# DSF Linux native launcher settings. Written by install.sh; edit freely."
+      printf 'GAME_DIR=%q\n' "$GAME_DIR"
+      echo "# the car to drive: a name from 'dsf-native --list-cars', or part of one"
+      echo "CAR=Tanner"
+      echo "# window size; F11 toggles full screen"
+      echo "SIZE=1280x720"
+    } > "$NCFG"
+  fi
+  cat > "$DATA_HOME/applications/dsf-native.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Driver: San Francisco (native preview)
+Comment=Free roam in the game's city with the native Linux engine
+Exec=$BIN_DIR/dsf-native
+Icon=applications-games
+Terminal=false
+Categories=Game;
+DESKTOP
+  say "Done."
+  cat <<DONE
+
+  Drive:          dsf-native             (or "Driver: San Francisco (native preview)" in your app menu)
+  Another car:    dsf-native --list-cars, then dsf-native --car "Cop Car 01"
+  Keys:           W/S/A/D or arrows, Space handbrake, B look back, C camera, R reset, F11 full screen, Esc quit
+  Settings:       $NCFG
+  Log:            ${XDG_STATE_HOME:-$HOME/.local/state}/$NAPP/last-run.log
+
+DONE
+  case ":$PATH:" in *":$BIN_DIR:"*) ;; *) warn "$BIN_DIR is not on your PATH; start it with $BIN_DIR/dsf-native" ;; esac
+  exit 0
+fi
+
 [ -w "$GAME_DIR" ] || die "$GAME_DIR is not writable (an NTFS drive mounted read-only? remount it read-write or copy the game)"
 case "$RUNNER" in wine|umu) ;; *) die "--runner must be wine or umu" ;; esac
 
