@@ -82,6 +82,26 @@ SdlControllers=0         ; Wine already exposes PlayStation / Switch / generic p
 **Steam:** add `Driver.exe` as a non-Steam game, select a Proton version, and set the launch options to
 `WINEDLLOVERRIDES="dinput8=n,b" %command%`.
 
+## Native engine (preview)
+
+The release also carries a preview of a native Linux engine: our own code, which reads your game's
+files from the game folder at run time, the way OpenMW does for Morrowind. It needs no Wine and
+changes nothing in the game folder. So far it is free roam: drive any of the game's cars through
+San Francisco, with the game's own shaders, lighting, sky, sun shadows, post-processing, damage and
+chase camera, and the DSFRemaster output stage (FXAA, FSR 1 / Catmull-Rom, RCAS) with your
+`DSFRemaster.ini`. Traffic, missions, menus and sound are not there yet.
+
+```sh
+./install.sh --native --game-dir "/path/to/Driver San Francisco"
+dsf-native                       # drive (F11 full screen, Esc quit)
+dsf-native --list-cars           # the cars in the game's vehicle pack
+dsf-native --car "Cop Car 01"    # another car
+```
+
+It needs an x86-64 Linux with glibc 2.39 or newer (Ubuntu 24.04, Fedora 40, current Arch) and an
+OpenGL 4.1 driver. Under WSL 2 the launcher uses Mesa's D3D12 driver and WSLg's Wayland. Settings:
+`~/.config/dsf-linux-native/config`. Remove it with `./uninstall.sh --native`.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -113,6 +133,7 @@ Releases are built and published by GitHub Actions (`.github/workflows/release.y
 
 ```
 linux/         installer, launcher (dsf-linux), uninstaller, DXVK config
+native/        (release tarball only) the native engine preview: dsf-native launcher, bin/, lib/
 dsfremaster/   the D3D9 enhancement plugin (C, llvm-mingw), its default ini and tools
 scripts/       release packaging
 ```
