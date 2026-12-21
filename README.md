@@ -128,9 +128,9 @@ engine functions it calls (`src/engine_sigs.h`, made with `tools/gen_sigs.py` fr
 `Driver.exe`). Only those hashes are stored, never game code.
 
 Releases are built and published by GitHub Actions (`.github/workflows/release.yml`): push a `v*` tag, or press **Run workflow** in the Actions tab to publish `v<linux/files/VERSION>`.
-The native engine is built outside this repository. A release that carries it gets
-`dsf-native-<version>-linux-x86_64.tar.gz` uploaded before the workflow runs, and the workflow packs it into the
-tarball as `native/`. A `.github/release-notes/v<version>.prerelease` file makes the release a pre-release.
+The native engine is built outside this repository. A release that carries it has
+`dsf-native-<version>-linux-x86_64.tar.gz` on the `native-builds` branch when the workflow runs: the workflow packs it
+into the tarball as `native/` and attaches it to the release as well. A `.github/release-notes/v<version>.prerelease` file makes the release a pre-release.
 
 ## Layout
 

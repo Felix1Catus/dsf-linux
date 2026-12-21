@@ -32,19 +32,23 @@ jobs:
 
       - name: Fetch the native engine preview
         # Built outside this repository: a release that carries it has
-        # dsf-native-<version>-linux-x86_64.tar.gz uploaded first; the tarball packs it as native/.
+        # dsf-native-<version>-linux-x86_64.tar.gz on the native-builds branch (or already on the
+        # release); the tarball packs it as native/ and the release carries it as an asset too.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER="$(cat linux/files/VERSION)"
           ASSET="dsf-native-${VER}-linux-x86_64.tar.gz"
           mkdir -p /tmp/native
-          if gh release download "v${VER}" --pattern "$ASSET" --dir /tmp/native; then
-            tar -xzf "/tmp/native/$ASSET" -C /tmp/native
-            echo "NATIVE_DIR=/tmp/native/dsf-native" >> "$GITHUB_ENV"
-          else
-            echo "v${VER} has no $ASSET: building without the native engine"
+          if git fetch --depth=1 origin native-builds && git cat-file -e "FETCH_HEAD:${ASSET}" 2>/dev/null; then
+            git show "FETCH_HEAD:${ASSET}" > "/tmp/native/${ASSET}"
+          elif ! gh release download "v${VER}" --pattern "$ASSET" --dir /tmp/native; then
+            echo "no ${ASSET}: building without the native engine"
+            exit 0
           fi
+          tar -xzf "/tmp/native/${ASSET}" -C /tmp/native
+          echo "NATIVE_DIR=/tmp/native/dsf-native" >> "$GITHUB_ENV"
+          echo "NATIVE_ASSET=/tmp/native/${ASSET}" >> "$GITHUB_ENV"
 
       - name: Build
         run: sh scripts/make-release.sh
@@ -61,6 +65,11 @@ jobs:
           NOTES=".github/release-notes/${TAG}.md"
           [ -f "$NOTES" ] || NOTES=/dev/null
           ASSETS="dist/dsf-linux-${VER}.tar.gz dist/DSFRemaster-${VER}.asi dist/SHA256SUMS"
+          if [ -n "${NATIVE_ASSET:-}" ]; then
+            cp "$NATIVE_ASSET" dist/
+            (cd dist && sha256sum "$(basename "$NATIVE_ASSET")" >> SHA256SUMS)
+            ASSETS="$ASSETS dist/$(basename "$NATIVE_ASSET")"
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             # shellcheck disable=SC2086
             gh release upload "$TAG" $ASSETS --clobber
