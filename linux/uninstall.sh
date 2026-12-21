@@ -4,7 +4,20 @@
 #   ./uninstall.sh --purge-prefix  also delete the Wine prefix (the game's saves live in ~/Documents, not there)
 # The game folder is left alone: DSFRemaster, dinput8.dll and the Large Address Aware patch work on
 # Windows too. Use _DSFRemaster/uninstall.ps1 on Windows to remove them, or restore Driver.exe.orig.
+#   ./uninstall.sh --native        remove the native engine (preview) instead: its files, launcher,
+#                                  menu entry and settings (it never touched the game folder)
 set -euo pipefail
+if [ "${1:-}" = --native ]; then
+  NAPP=dsf-linux-native
+  CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+  DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+  BIN_DIR="${DSF_BIN_DIR:-$HOME/.local/bin}"
+  if [ -L "$BIN_DIR/dsf-native" ]; then rm -f "$BIN_DIR/dsf-native"; fi
+  rm -f "$DATA_HOME/applications/dsf-native.desktop"
+  rm -rf "${DATA_HOME:?}/${NAPP:?}" "${CONFIG_HOME:?}/${NAPP:?}"
+  echo "DSF Linux native engine removed."
+  exit 0
+fi
 APP=dsf-linux-wine
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
