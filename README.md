@@ -99,7 +99,7 @@ dsf-native --car "Cop Car 01"    # another car
 ```
 
 It needs an x86-64 Linux with glibc 2.39 or newer (Ubuntu 24.04, Fedora 40, current Arch) and an
-OpenGL 4.1 driver. Under WSL 2 the launcher uses Mesa's D3D12 driver and WSLg's Wayland. Settings:
+OpenGL 3.3 driver (tested on Intel UHD 620 through WSL 2). Under WSL 2 the launcher uses Mesa's D3D12 driver and WSLg's Wayland. Settings:
 `~/.config/dsf-linux-native/config`. Remove it with `./uninstall.sh --native`.
 
 ## Troubleshooting
