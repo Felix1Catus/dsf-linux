@@ -107,7 +107,7 @@ if [ "$NATIVE" = 1 ]; then
   for f in Install/dngvehicles.sp Install/san_francisco.dngc media/SfxMisc.fchunk; do
     find_ci "$GAME_DIR" "$f" >/dev/null || die "$GAME_DIR has no $f (the native engine reads the PC game's files, version 1.04)"
   done
-  say "Installing the native engine $(cat "$SRC/VERSION" 2>/dev/null || true) (preview: free roam in the city)"
+  say "Installing the native engine $(cat "$SRC/VERSION" 2>/dev/null || true) (preview)"
   DEST="$DATA_HOME/$NAPP"
   mkdir -p "$DATA_HOME" "$BIN_DIR" "$CONFIG_HOME/$NAPP" "$DATA_HOME/applications"
   # copy next to the old install first, then swap, so a failed copy leaves the old one working
@@ -142,7 +142,7 @@ if [ "$NATIVE" = 1 ]; then
 [Desktop Entry]
 Type=Application
 Name=Driver: San Francisco (native preview)
-Comment=Free roam in the game's city with the native Linux engine
+Comment=The game on its native Linux engine: free roam, traffic, Shift, menus
 Exec=$BIN_DIR/dsf-native
 Icon=applications-games
 Terminal=false
@@ -152,8 +152,12 @@ DESKTOP
   cat <<DONE
 
   Drive:          dsf-native             (or "Driver: San Francisco (native preview)" in your app menu)
+  Main menu:      dsf-native --front-end   (Story > New Game drives)
+  First mission:  dsf-native --missions
   Another car:    dsf-native --list-cars, then dsf-native --car "Cop Car 01"
-  Keys:           W/S/A/D or arrows, Space handbrake, B look back, C camera, R reset, F11 full screen, Esc quit
+  Keys:           W/S/A/D or arrows, Space handbrake, B look back, C camera, R reset, F11 full screen,
+                  Esc pause menu (its Quit ends the game), Left Shift to Shift (Z goes back)
+  All options:    dsf-native --help
   Settings:       $NCFG
   Log:            ${XDG_STATE_HOME:-$HOME/.local/state}/$NAPP/last-run.log
 

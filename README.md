@@ -86,16 +86,22 @@ SdlControllers=0         ; Wine already exposes PlayStation / Switch / generic p
 
 The release also carries a preview of a native Linux engine: our own code, which reads your game's
 files from the game folder at run time, the way OpenMW does for Morrowind. It needs no Wine and
-changes nothing in the game folder. So far it is free roam: drive any of the game's cars through
-San Francisco, with the game's own shaders, lighting, sky, sun shadows, post-processing, damage and
-chase camera, and the DSFRemaster output stage (FXAA, FSR 1 / Catmull-Rom, RCAS) with your
-`DSFRemaster.ini`. Traffic, missions, menus and sound are not there yet.
+changes nothing in the game folder. You drive any of the game's cars through San Francisco, with the
+game's own shaders, lighting, sky, sun shadows, post-processing, damage and chase camera, and the
+DSFRemaster output stage (FXAA, FSR 1 / Catmull-Rom, RCAS) with your `DSFRemaster.ini`. The city has
+the game's traffic and pedestrians, the driving HUD with its minimap, the game's main and pause menus,
+car and city sounds, the soundtrack and the driver's speech, and you can Shift into other cars.
+`--missions` starts the story's first mission; the rest of the story and the cutscenes are not there
+yet.
 
 ```sh
 ./install.sh --native --game-dir "/path/to/Driver San Francisco"
-dsf-native                       # drive (F11 full screen, Esc quit)
+dsf-native                       # drive (F11 full screen, Esc pause menu)
+dsf-native --front-end           # start at the game's main menu
+dsf-native --missions            # the story's first mission
 dsf-native --list-cars           # the cars in the game's vehicle pack
 dsf-native --car "Cop Car 01"    # another car
+dsf-native --help                # keys and options
 ```
 
 It needs an x86-64 Linux with glibc 2.38 and GCC 13's libstdc++ or newer (Ubuntu 24.04, Fedora 39,
